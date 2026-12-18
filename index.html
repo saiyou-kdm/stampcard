@@ -208,7 +208,7 @@
           const cap = document.createElement('div');
           cap.className = 'cap';
           const b = document.createElement('b');
-          b.textContent = s.kind === 'ツアー' ? 'ツアー' + (s.code ? ' ' + s.code : '') : s.code;
+          b.textContent = s.label;
           cap.appendChild(b);
           cap.appendChild(document.createTextNode(s.date));
           if (s.staff) {
