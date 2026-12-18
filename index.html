@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>園見学スタンプカード</title>
+  <style>
+    :root { --green: #2e9b5a; --green-dark: #1f6e3f; --yellow: #ffd94a; --cream: #fffbea; --ink: #2b2b2b; --muted: #6b6b6b; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; background: var(--cream); color: var(--ink); }
+    header { background: var(--yellow); padding: 14px 16px; text-align: center; }
+    header h1 { margin: 0; font-size: 17px; color: var(--green-dark); }
+    main { padding: 16px; max-width: 480px; margin: 0 auto; }
+    .card { background: #fff; border-radius: 16px; padding: 16px; border: 1px solid #efe6bf; margin-bottom: 14px; }
+    .hello { font-size: 16px; font-weight: bold; margin: 0 0 2px; }
+    .count { font-size: 14px; color: var(--muted); margin: 0 0 12px; }
+    .slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .slot { aspect-ratio: 1; border-radius: 12px; overflow: hidden; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-size: 12px; }
+    .slot.empty { border: 2px dashed #d9d0a8; color: #b8ae86; font-size: 20px; }
+    .slot.tour { background: #e3f4ea; color: var(--green-dark); }
+    .slot.visit { background: #fff1c2; color: #7a5a00; }
+    .slot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .slot .cap { position: relative; background: rgba(255,255,255,0.88); border-radius: 8px; padding: 2px 6px; line-height: 1.4; }
+    .slot b { display: block; font-size: 13px; }
+    .next { margin: 12px 0 0; font-size: 14px; color: var(--green-dark); font-weight: bold; }
+    .gift { font-size: 12px; color: var(--muted); margin: 6px 0 0; line-height: 1.6; }
+    h2 { font-size: 15px; margin: 0 0 8px; }
+    ul.hist { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+    ul.hist li { padding: 7px 0; border-bottom: 1px solid #f1ebd2; }
+    ul.hist li span { color: var(--muted); margin-right: 10px; }
+    label { display: block; font-size: 14px; margin: 12px 0 4px; }
+    input[type=text] { width: 100%; font-size: 16px; padding: 10px 12px; border-radius: 10px; border: 1px solid #cfc8ad; }
+    .consent { font-size: 12px; line-height: 1.7; color: var(--muted); background: #faf6e4; border-radius: 10px; padding: 10px 12px; margin-top: 14px; }
+    .check { display: flex; gap: 8px; align-items: center; font-size: 14px; margin: 12px 0; }
+    button.primary { width: 100%; padding: 13px; font-size: 16px; border: 0; border-radius: 12px; background: var(--green); color: #fff; font-weight: bold; }
+    button.secondary { width: 100%; padding: 12px; font-size: 15px; border-radius: 12px; border: 1px solid var(--green); background: #fff; color: var(--green-dark); }
+    .msg { font-size: 14px; color: #b3261e; margin: 10px 0 0; }
+    .center { text-align: center; padding: 40px 10px; color: var(--muted); }
+    #result .photo { width: 100%; aspect-ratio: 4/3; border-radius: 12px; background: #fff1c2; object-fit: cover; display: block; }
+    #result .big { font-size: 20px; font-weight: bold; color: var(--green-dark); margin: 14px 0 4px; text-align: center; }
+    #result p { text-align: center; margin: 4px 0; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header><h1>こどもの森 園見学スタンプカード</h1></header>
+  <main>
+    <div id="loading" class="center">読み込み中…</div>
+
+    <div id="error" class="card hidden">
+      <p id="errorText" class="msg" style="margin:0"></p>
+      <p style="margin:14px 0 0"><button class="secondary" onclick="location.reload()">開き直す</button></p>
+    </div>
+
+    <!-- 初回登録 -->
+    <section id="register" class="card hidden">
+      <h2>はじめにお名前を登録してください</h2>
+      <label for="name">氏名</label>
+      <input type="text" id="name" maxlength="40" autocomplete="name" placeholder="山田 花子">
+      <label for="school">学校名</label>
+      <input type="text" id="school" maxlength="60" placeholder="〇〇短期大学">
+      <div class="consent">
+        ご登録いただいた氏名・学校名は、株式会社こどもの森が園見学スタンプの管理、プレゼントのお渡し、採用活動のご連絡のために使います。それ以外の目的には使いません。
+      </div>
+      <div class="check"><input type="checkbox" id="agree"><label for="agree" style="margin:0">上の内容に同意する</label></div>
+      <button class="primary" id="regBtn" onclick="doRegister()">登録する</button>
+      <p id="regMsg" class="msg"></p>
+    </section>
+
+    <!-- スタンプ獲得 -->
+    <section id="result" class="card hidden">
+      <img id="resPhoto" class="photo hidden" alt="">
+      <div class="big">スタンプゲット</div>
+      <p id="resText"></p>
+      <p id="resCount" style="color:var(--muted);font-size:14px"></p>
+      <p style="margin-top:14px"><button class="secondary" onclick="showCard()">カードを見る</button></p>
+    </section>
+
+    <!-- カード -->
+    <section id="card" class="hidden">
+      <div class="card">
+        <p class="hello" id="hello"></p>
+        <p class="count" id="count"></p>
+        <div class="slots" id="slots"></div>
+        <p class="next" id="next"></p>
+        <p class="gift">スタンプ3つと5つでプレゼントがあります。内容とお渡しの時期は、担当者からご案内します。</p>
+      </div>
+      <div class="card" id="scanWrap">
+        <button class="primary" onclick="scan()">QRを読み取る</button>
+        <p class="msg" id="scanMsg"></p>
+      </div>
+      <div class="card">
+        <h2>見学の記録</h2>
+        <ul class="hist" id="hist"></ul>
+      </div>
+    </section>
+  </main>
+
+  <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <script src="config.js"></script>
+  <script>
+    // config.js で LIFF_ID と API_URL を設定する
+    let state = { card: null, pendingToken: null };
+
+    const $ = id => document.getElementById(id);
+    function show(id) {
+      ['loading', 'error', 'register', 'result', 'card'].forEach(x => $(x).classList.toggle('hidden', x !== id));
+      window.scrollTo(0, 0);
+    }
+    function fail(message) { $('errorText').textContent = message; show('error'); }
+
+    async function api(action, extra) {
+      const idToken = liff.getIDToken();
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        body: JSON.stringify(Object.assign({ action, idToken }, extra || {})),
+      });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.message || 'エラーが起きました。');
+      return data;
+    }
+
+    function tokenFromUrl(url) {
+      try { return new URL(url).searchParams.get('t'); } catch (e) { return null; }
+    }
+
+    async function main() {
+      try {
+        await liff.init({ liffId: LIFF_ID });
+        if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return; }
+        state.pendingToken = new URLSearchParams(location.search).get('t');
+        const me = await api('me');
+        if (!me.registered) {
+          if (me.closed) return fail('スタンプの受付は終了しました。');
+          show('register');
+          return;
+        }
+        state.card = me;
+        if (state.pendingToken) return stamp(state.pendingToken);
+        showCard();
+      } catch (e) {
+        fail(e.message || '読み込めませんでした。');
+      }
+    }
+
+    async function doRegister() {
+      const name = $('name').value.trim(), school = $('school').value.trim();
+      $('regMsg').textContent = '';
+      if (!name || !school) { $('regMsg').textContent = '氏名と学校名を入力してください。'; return; }
+      if (!$('agree').checked) { $('regMsg').textContent = '同意にチェックを入れてください。'; return; }
+      $('regBtn').disabled = true;
+      try {
+        state.card = await api('register', { name, school, agree: true });
+        if (state.pendingToken) return stamp(state.pendingToken);
+        showCard();
+      } catch (e) {
+        $('regMsg').textContent = e.message;
+      } finally {
+        $('regBtn').disabled = false;
+      }
+    }
+
+    async function stamp(token) {
+      state.pendingToken = null;
+      history.replaceState(null, '', location.pathname);
+      show('loading');
+      try {
+        const data = await api('stamp', { t: token });
+        state.card = data;
+        const r = data.result;
+        $('resText').textContent = r.message;
+        $('resCount').textContent = 'スタンプ ' + data.total + ' / ' + data.goal;
+        if (r.photo) { $('resPhoto').src = r.photo; $('resPhoto').classList.remove('hidden'); }
+        else $('resPhoto').classList.add('hidden');
+        show('result');
+      } catch (e) {
+        showCard(e.message);
+      }
+    }
+
+    async function scan() {
+      $('scanMsg').textContent = '';
+      try {
+        const res = await liff.scanCodeV2();
+        const t = res && res.value ? tokenFromUrl(res.value) : null;
+        if (!t) { $('scanMsg').textContent = 'スタンプ用のQRではありません。'; return; }
+        stamp(t);
+      } catch (e) {
+        $('scanMsg').textContent = 'QRを読み取れませんでした。LINEのカメラで読み取ってください。';
+      }
+    }
+
+    function showCard(errorMessage) {
+      const c = state.card;
+      if (!c) return fail(errorMessage || '読み込めませんでした。');
+      $('hello').textContent = c.name + ' さん';
+      $('count').textContent = 'スタンプ ' + c.total + ' / ' + c.goal;
+      const box = $('slots');
+      box.innerHTML = '';
+      for (let i = 0; i < c.goal; i++) {
+        const s = c.slots[i];
+        const d = document.createElement('div');
+        if (!s) { d.className = 'slot empty'; d.textContent = '？'; }
+        else {
+          d.className = 'slot ' + (s.kind === 'ツアー' ? 'tour' : 'visit');
+          if (s.photo) { const img = document.createElement('img'); img.src = s.photo; img.alt = ''; d.appendChild(img); }
+          const cap = document.createElement('div');
+          cap.className = 'cap';
+          const b = document.createElement('b');
+          b.textContent = s.kind === 'ツアー' ? 'ツアー' : s.code;
+          cap.appendChild(b);
+          cap.appendChild(document.createTextNode(s.date));
+          d.appendChild(cap);
+        }
+        box.appendChild(d);
+      }
+      const left = c.goal - c.total;
+      $('next').textContent = c.total >= c.goal ? 'スタンプ5つ達成です！'
+        : c.total >= 3 ? 'あと' + left + 'つで5つ達成'
+        : 'あと' + (3 - c.total) + 'つで3つ達成';
+      const ul = $('hist');
+      ul.innerHTML = '';
+      if (!c.history.length) ul.innerHTML = '<li>まだありません</li>';
+      c.history.forEach(h => {
+        const li = document.createElement('li');
+        const sp = document.createElement('span'); sp.textContent = h.date;
+        li.appendChild(sp); li.appendChild(document.createTextNode(h.name));
+        ul.appendChild(li);
+      });
+      $('scanWrap').classList.toggle('hidden', c.closed || !liff.isInClient());
+      $('scanMsg').textContent = errorMessage || '';
+      if (errorMessage && (c.closed || !liff.isInClient())) $('scanWrap').classList.remove('hidden');
+      show('card');
+    }
+
+    main();
+  </script>
+</body>
+</html>
