@@ -14,7 +14,11 @@
     .card { background: #fff; border-radius: 16px; padding: 16px; border: 1px solid #efe6bf; margin-bottom: 14px; }
     .hello { font-size: 16px; font-weight: bold; margin: 0 0 2px; }
     .count { font-size: 14px; color: var(--muted); margin: 0 0 12px; }
-    .slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 8px; align-items: start; }
+    .cell { min-width: 0; }
+    .below { margin-top: 5px; text-align: center; font-size: 11px; line-height: 1.45; color: var(--ink); word-break: break-all; }
+    .below span { display: block; color: var(--muted); }
+    .below b { display: block; font-size: 12px; }
     .slot { aspect-ratio: 1; border-radius: 12px; overflow: hidden; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-size: 12px; }
     .slot.empty { border: 2px dashed #d9d0a8; color: #b8ae86; font-size: 20px; }
     .slot.tour { background: #e3f4ea; color: var(--green-dark); }
@@ -159,7 +163,7 @@
       };
       img.src = bigPhotoUrl(s.photo);
       $('lbTitle').textContent = s.label || '';
-      $('lbDate').textContent = s.date || '';
+      $('lbDate').textContent = (s.date || '') + (s.staff ? '　引率：' + s.staff : '');
       $('lightbox').classList.remove('hidden');
     }
     function closePhoto() {
@@ -243,30 +247,57 @@
       box.innerHTML = '';
       for (let i = 0; i < c.goal; i++) {
         const s = c.slots[i];
+        const cell = document.createElement('div');
+        cell.className = 'cell';
         const d = document.createElement('div');
-        if (!s) { d.className = 'slot empty'; d.textContent = '？'; }
+        if (!s) { d.className = 'slot empty'; d.textContent = '？'; cell.appendChild(d); }
         else {
           d.className = 'slot ' + (s.kind === 'ツアー' ? 'tour' : 'visit');
+          const info = { date: s.date, staff: s.staff, label: s.label };
+
+          // 文字の組み立て（写真の下に出す／写真が出ないときはスタンプの上に出す）
+          const makeCap = () => {
+            const cap = document.createElement('div');
+            cap.className = 'cap';
+            const b = document.createElement('b');
+            b.textContent = s.label;
+            cap.appendChild(b);
+            cap.appendChild(document.createTextNode(s.date));
+            if (s.staff) {
+              const st = document.createElement('small');
+              st.textContent = '引率：' + s.staff;
+              cap.appendChild(st);
+            }
+            return cap;
+          };
+
           if (s.photo) {
-            const img = document.createElement('img'); img.src = s.photo; img.alt = ''; d.appendChild(img);
-            // 写真のあるスタンプは、タップで拡大表示する
+            // 写真が出るスタンプ：文字は写真の下に「日付・引率名・園名」の順で出す。タップで拡大表示。
+            const img = document.createElement('img'); img.src = s.photo; img.alt = '';
+            img.onerror = function () {
+              // 写真が読めないときは、これまでどおりスタンプの上に文字を出す
+              img.remove();
+              d.classList.remove('zoom');
+              d.onclick = null;
+              below.remove();
+              d.appendChild(makeCap());
+            };
+            d.appendChild(img);
             d.classList.add('zoom');
-            d.addEventListener('click', () => openPhoto(s));
+            d.onclick = () => openPhoto(s);
+            cell.appendChild(d);
+            var below = document.createElement('div');
+            below.className = 'below';
+            const l1 = document.createElement('span'); l1.textContent = s.date; below.appendChild(l1);
+            if (s.staff) { const l2 = document.createElement('span'); l2.textContent = '引率：' + s.staff; below.appendChild(l2); }
+            const l3 = document.createElement('b'); l3.textContent = s.label; below.appendChild(l3);
+            cell.appendChild(below);
+          } else {
+            d.appendChild(makeCap());
+            cell.appendChild(d);
           }
-          const cap = document.createElement('div');
-          cap.className = 'cap';
-          const b = document.createElement('b');
-          b.textContent = s.label;
-          cap.appendChild(b);
-          cap.appendChild(document.createTextNode(s.date));
-          if (s.staff) {
-            const st = document.createElement('small');
-            st.textContent = '引率：' + s.staff;
-            cap.appendChild(st);
-          }
-          d.appendChild(cap);
         }
-        box.appendChild(d);
+        box.appendChild(cell);
       }
       const left = c.goal - c.total;
       $('next').textContent = c.total >= c.goal ? 'スタンプ5つ達成です！'
