@@ -16,7 +16,7 @@
     .count { font-size: 14px; color: var(--muted); margin: 0 0 12px; }
     .slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 8px; align-items: start; }
     .cell { min-width: 0; }
-    .below { margin-top: 5px; text-align: center; font-size: 10.5px; line-height: 1.45; color: var(--ink); word-break: break-all; }
+    .below { margin-top: 5px; text-align: center; font-size: 10.5px; line-height: 1.45; color: var(--ink); word-break: keep-all; overflow-wrap: anywhere; }
     .below span { display: block; color: var(--muted); }
     .below b { display: block; font-size: 12px; }
     .slot { aspect-ratio: 1; border-radius: 12px; overflow: hidden; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-size: 12px; }
@@ -144,6 +144,14 @@
 
     function tokenFromUrl(url) {
       try { return new URL(url).searchParams.get('t'); } catch (e) { return null; }
+    }
+
+    // 園名を、区切りのいいところ（「まなびの森」「保育園」の後など）で折り返せるようにする。
+    // 見えない文字（ゼロ幅スペース）を入れて、そこだけを改行位置の候補にしている。
+    function softWrap(name) {
+      return String(name || '')
+        .replace(/(まなびの森|保育園|こども園|ヴィラ|キラリ|もりのこ|わんぱく園)/g, '$1\u200b')
+        .replace(/(?=プチ・クレイシュ)/g, '\u200b');
     }
 
     // 拡大用のURL。Driveのサムネイル形式（sz=w○○○ など）なら大きいサイズに差し替える。
@@ -290,7 +298,7 @@
             var below = document.createElement('div');
             below.className = 'below';
             const l1 = document.createElement('span'); l1.textContent = s.date + (s.staff ? ' 引率：' + s.staff : ''); below.appendChild(l1);
-            const l3 = document.createElement('b'); l3.textContent = s.facility || s.label; below.appendChild(l3);
+            const l3 = document.createElement('b'); l3.textContent = softWrap(s.facility || s.label); below.appendChild(l3);
             cell.appendChild(below);
           } else {
             d.appendChild(makeCap());
