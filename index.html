@@ -19,6 +19,7 @@
     .slot.empty { border: 2px dashed #d9d0a8; color: #b8ae86; font-size: 20px; }
     .slot.tour { background: #e3f4ea; color: var(--green-dark); }
     .slot.visit { background: #fff1c2; color: #7a5a00; }
+    .slot.zoom { cursor: pointer; -webkit-tap-highlight-color: transparent; }
     .slot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
     .slot .cap { position: relative; background: rgba(255,255,255,0.88); border-radius: 8px; padding: 2px 6px; line-height: 1.4; }
     .slot b { display: block; font-size: 13px; }
@@ -41,6 +42,14 @@
     #result .big { font-size: 20px; font-weight: bold; color: var(--green-dark); margin: 14px 0 4px; text-align: center; }
     #result p { text-align: center; margin: 4px 0; }
     .hidden { display: none !important; }
+
+    /* 写真の拡大表示 */
+    #lightbox { position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,0.88); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; }
+    #lightbox img { max-width: 100%; max-height: 72vh; border-radius: 12px; background: #333; object-fit: contain; }
+    #lightbox .lb-cap { color: #fff; text-align: center; margin-top: 14px; line-height: 1.6; }
+    #lightbox .lb-cap b { display: block; font-size: 17px; }
+    #lightbox .lb-cap span { font-size: 13px; color: #ddd; }
+    #lightbox .lb-close { position: absolute; top: 12px; right: 12px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(255,255,255,0.2); color: #fff; font-size: 26px; line-height: 1; }
   </style>
 </head>
 <body>
@@ -97,6 +106,13 @@
     </section>
   </main>
 
+  <!-- 写真の拡大表示（スタンプをタップで開く。外側か×で閉じる） -->
+  <div id="lightbox" class="hidden" onclick="closePhoto()">
+    <button class="lb-close" type="button" aria-label="閉じる" onclick="closePhoto()">×</button>
+    <img id="lbImg" alt="">
+    <div class="lb-cap"><b id="lbTitle"></b><span id="lbDate"></span></div>
+  </div>
+
   <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
   <script src="config.js"></script>
   <script>
@@ -124,6 +140,33 @@
     function tokenFromUrl(url) {
       try { return new URL(url).searchParams.get('t'); } catch (e) { return null; }
     }
+
+    // 拡大用のURL。Driveのサムネイル形式（sz=w○○○ など）なら大きいサイズに差し替える。
+    // それ以外の形式のURLはそのまま使う。
+    function bigPhotoUrl(url) {
+      if (!url) return url;
+      if (/[?&]sz=[wh]?\d+/.test(url)) return url.replace(/([?&]sz=)[wh]?\d+/, '$1w1200');
+      if (/=[wsh]\d+(-[a-z0-9-]+)?$/i.test(url)) return url.replace(/=[wsh]\d+(-[a-z0-9-]+)?$/i, '=w1200');
+      return url;
+    }
+
+    function openPhoto(s) {
+      const img = $('lbImg');
+      img.onerror = function () {
+        // 大きいサイズが読めないときは、元の画像で表示し直す
+        img.onerror = null;
+        img.src = s.photo;
+      };
+      img.src = bigPhotoUrl(s.photo);
+      $('lbTitle').textContent = s.label || '';
+      $('lbDate').textContent = s.date || '';
+      $('lightbox').classList.remove('hidden');
+    }
+    function closePhoto() {
+      $('lightbox').classList.add('hidden');
+      $('lbImg').removeAttribute('src');
+    }
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closePhoto(); });
 
     async function main() {
       try {
@@ -204,7 +247,12 @@
         if (!s) { d.className = 'slot empty'; d.textContent = '？'; }
         else {
           d.className = 'slot ' + (s.kind === 'ツアー' ? 'tour' : 'visit');
-          if (s.photo) { const img = document.createElement('img'); img.src = s.photo; img.alt = ''; d.appendChild(img); }
+          if (s.photo) {
+            const img = document.createElement('img'); img.src = s.photo; img.alt = ''; d.appendChild(img);
+            // 写真のあるスタンプは、タップで拡大表示する
+            d.classList.add('zoom');
+            d.addEventListener('click', () => openPhoto(s));
+          }
           const cap = document.createElement('div');
           cap.className = 'cap';
           const b = document.createElement('b');
