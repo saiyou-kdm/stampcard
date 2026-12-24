@@ -162,7 +162,7 @@
         img.src = s.photo;
       };
       img.src = bigPhotoUrl(s.photo);
-      $('lbTitle').textContent = s.label || '';
+      $('lbTitle').textContent = s.facility || s.label || '';
       $('lbDate').textContent = (s.date || '') + (s.staff ? '　引率：' + s.staff : '');
       $('lightbox').classList.remove('hidden');
     }
@@ -290,7 +290,7 @@
             below.className = 'below';
             const l1 = document.createElement('span'); l1.textContent = s.date; below.appendChild(l1);
             if (s.staff) { const l2 = document.createElement('span'); l2.textContent = '引率：' + s.staff; below.appendChild(l2); }
-            const l3 = document.createElement('b'); l3.textContent = s.label; below.appendChild(l3);
+            const l3 = document.createElement('b'); l3.textContent = s.facility || s.label; below.appendChild(l3);
             cell.appendChild(below);
           } else {
             d.appendChild(makeCap());
