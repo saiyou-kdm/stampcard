@@ -226,7 +226,7 @@
         state.card = data;
         const r = data.result;
         $('resText').textContent = r.message;
-        $('resCount').textContent = 'スタンプ ' + data.total + ' / ' + data.goal;
+        $('resCount').textContent = data.total >= data.goal ? 'スタンプ ' + data.total + ' 個' : 'スタンプ ' + data.total + ' / ' + data.goal;
         if (r.photo) { $('resPhoto').src = r.photo; $('resPhoto').classList.remove('hidden'); }
         else $('resPhoto').classList.add('hidden');
         show('result');
@@ -251,10 +251,11 @@
       const c = state.card;
       if (!c) return fail(errorMessage || '読み込めませんでした。');
       $('hello').textContent = c.name + ' さん';
-      $('count').textContent = 'スタンプ ' + c.total + ' / ' + c.goal;
+      $('count').textContent = c.total >= c.goal ? 'スタンプ ' + c.total + ' 個' : 'スタンプ ' + c.total + ' / ' + c.goal;
       const box = $('slots');
       box.innerHTML = '';
-      for (let i = 0; i < c.goal; i++) {
+      const cells = Math.max(c.goal, c.slots.length);  // 目標を超えても全部表示する
+      for (let i = 0; i < cells; i++) {
         const s = c.slots[i];
         const cell = document.createElement('div');
         cell.className = 'cell';
@@ -308,7 +309,7 @@
         box.appendChild(cell);
       }
       const left = c.goal - c.total;
-      $('next').textContent = c.total >= c.goal ? 'スタンプ5つ達成です！'
+      $('next').textContent = c.total >= c.goal ? 'スタンプ5つ達成です！　これからもスタンプを貯められます'
         : c.total >= 3 ? 'あと' + left + 'つで5つ達成'
         : 'あと' + (3 - c.total) + 'つで3つ達成';
       const ul = $('hist');
