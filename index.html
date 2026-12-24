@@ -16,7 +16,7 @@
     .count { font-size: 14px; color: var(--muted); margin: 0 0 12px; }
     .slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 8px; align-items: start; }
     .cell { min-width: 0; }
-    .below { margin-top: 5px; text-align: center; font-size: 11px; line-height: 1.45; color: var(--ink); word-break: break-all; }
+    .below { margin-top: 5px; text-align: center; font-size: 10.5px; line-height: 1.45; color: var(--ink); word-break: break-all; }
     .below span { display: block; color: var(--muted); }
     .below b { display: block; font-size: 12px; }
     .slot { aspect-ratio: 1; border-radius: 12px; overflow: hidden; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-size: 12px; }
@@ -34,6 +34,7 @@
     ul.hist { list-style: none; margin: 0; padding: 0; font-size: 14px; }
     ul.hist li { padding: 7px 0; border-bottom: 1px solid #f1ebd2; }
     ul.hist li span { color: var(--muted); margin-right: 10px; }
+    ul.hist .facs { margin: 3px 0 0; padding-left: 1em; font-size: 13px; color: var(--muted); line-height: 1.6; }
     label { display: block; font-size: 14px; margin: 12px 0 4px; }
     input[type=text] { width: 100%; font-size: 16px; padding: 10px 12px; border-radius: 10px; border: 1px solid #cfc8ad; }
     .consent { font-size: 12px; line-height: 1.7; color: var(--muted); background: #faf6e4; border-radius: 10px; padding: 10px 12px; margin-top: 14px; }
@@ -288,8 +289,7 @@
             cell.appendChild(d);
             var below = document.createElement('div');
             below.className = 'below';
-            const l1 = document.createElement('span'); l1.textContent = s.date; below.appendChild(l1);
-            if (s.staff) { const l2 = document.createElement('span'); l2.textContent = '引率：' + s.staff; below.appendChild(l2); }
+            const l1 = document.createElement('span'); l1.textContent = s.date + (s.staff ? ' 引率：' + s.staff : ''); below.appendChild(l1);
             const l3 = document.createElement('b'); l3.textContent = s.facility || s.label; below.appendChild(l3);
             cell.appendChild(below);
           } else {
@@ -309,7 +309,13 @@
       c.history.forEach(h => {
         const li = document.createElement('li');
         const sp = document.createElement('span'); sp.textContent = h.date;
-        li.appendChild(sp); li.appendChild(document.createTextNode(h.name));
+        li.appendChild(sp); li.appendChild(document.createTextNode(h.title || h.name));
+        // ツアーの園名は、1園ずつ改行して出す
+        if (h.facilities && h.facilities.length) {
+          const fl = document.createElement('div'); fl.className = 'facs';
+          h.facilities.forEach(n => { const f = document.createElement('div'); f.textContent = n; fl.appendChild(f); });
+          li.appendChild(fl);
+        }
         ul.appendChild(li);
       });
       $('scanWrap').classList.toggle('hidden', c.closed || !liff.isInClient());
